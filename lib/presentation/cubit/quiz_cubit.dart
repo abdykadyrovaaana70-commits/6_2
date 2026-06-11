@@ -55,11 +55,29 @@ class QuizCubit extends Cubit<QuizState> {
         ? currentState.score + 1
         : currentState.score;
 
-    emit(currentState.copyWith(selectedAnswer: answer, score: updatedScore));
+    emit(
+      currentState.copyWith(selectedAnswer: answer, isAnswerRevealed: false),
+    );
 
-    await Future<void>.delayed(const Duration(milliseconds: 900));
+    await Future<void>.delayed(const Duration(seconds: 2));
 
     if (isClosed) {
+      return;
+    }
+
+    final latestState = state;
+
+    if (latestState is! QuizLoaded || latestState.selectedAnswer != answer) {
+      return;
+    }
+
+    emit(latestState.copyWith(score: updatedScore, isAnswerRevealed: true));
+  }
+
+  void skipQuestion() {
+    final currentState = state;
+
+    if (currentState is! QuizLoaded || currentState.selectedAnswer != null) {
       return;
     }
 
@@ -69,7 +87,7 @@ class QuizCubit extends Cubit<QuizState> {
       emit(
         QuizCompleted(
           questions: currentState.questions,
-          score: updatedScore,
+          score: currentState.score,
           config: currentState.config,
         ),
       );
@@ -80,16 +98,16 @@ class QuizCubit extends Cubit<QuizState> {
       QuizLoaded(
         questions: currentState.questions,
         currentIndex: nextIndex,
-        score: updatedScore,
+        score: currentState.score,
         config: currentState.config,
       ),
     );
   }
 
-  void skipQuestion() {
+  void nextQuestion() {
     final currentState = state;
 
-    if (currentState is! QuizLoaded || currentState.selectedAnswer != null) {
+    if (currentState is! QuizLoaded || !currentState.isAnswerRevealed) {
       return;
     }
 

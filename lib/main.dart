@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'app/di/inject_module.dart';
-import 'presentation/screens/quiz_screen.dart';
+import 'app/router/app_router.dart';
+import 'core/constants/app_colors.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -12,18 +13,20 @@ void main() {
 class QuizApp extends StatelessWidget {
   const QuizApp({super.key});
 
+  static final AppRouter _appRouter = AppRouter();
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       title: 'Quiz',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6C63FF)),
+        colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primary),
         useMaterial3: true,
-        scaffoldBackgroundColor: Colors.white,
+        scaffoldBackgroundColor: AppColors.white,
         fontFamily: 'Roboto',
       ),
-      home: const QuizScreen(),
+      routerConfig: _appRouter.config(),
     );
   }
 }

@@ -1,0 +1,7 @@
+com.example.mockgps.app-pngs-0 D:\нн\BackUP Не Удалять\Документы\New project\android\app\build\generated\res\pngs\debug
+com.example.mockgps.app-resValues-1 D:\нн\BackUP Не Удалять\Документы\New project\android\app\build\generated\res\resValues\debug
+com.example.mockgps.app-packageDebugResources-2 D:\нн\BackUP Не Удалять\Документы\New project\android\app\build\intermediates\incremental\debug\packageDebugResources\merged.dir
+com.example.mockgps.app-packageDebugResources-3 D:\нн\BackUP Не Удалять\Документы\New project\android\app\build\intermediates\incremental\debug\packageDebugResources\stripped.dir
+com.example.mockgps.app-debug-4 D:\нн\BackUP Не Удалять\Документы\New project\android\app\build\intermediates\merged_res\debug\mergeDebugResources
+com.example.mockgps.app-debug-5 D:\нн\BackUP Не Удалять\Документы\New project\android\app\src\debug\res
+com.example.mockgps.app-main-6 D:\нн\BackUP Не Удалять\Документы\New project\android\app\src\main\res

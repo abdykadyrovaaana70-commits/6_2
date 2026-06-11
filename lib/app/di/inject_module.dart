@@ -4,6 +4,7 @@ import 'package:get_it/get_it.dart';
 import '../../core/constants/api_constants.dart';
 import '../../data/datasources/character_api_service.dart';
 import '../../data/datasources/quiz_api_service.dart';
+import '../../data/local/app_database.dart';
 import '../../data/repositories/character_repository_impl.dart';
 import '../../data/repositories/quiz_repository_impl.dart';
 import '../../domain/repositories/character_repository.dart';
@@ -42,6 +43,10 @@ void configureDependencies() {
         ),
       ),
     );
+  }
+
+  if (!getIt.isRegistered<AppDatabase>()) {
+    getIt.registerLazySingleton<AppDatabase>(AppDatabase.new);
   }
 
   if (!getIt.isRegistered<CharacterApiService>()) {

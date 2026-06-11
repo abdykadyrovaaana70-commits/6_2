@@ -1,9 +1,15 @@
+import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../app/di/inject_module.dart';
+import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_text_style.dart';
+import '../../data/local/app_database.dart';
+import 'history_screen.dart';
 import '../cubit/quiz_cubit.dart';
 
+@RoutePage()
 class QuizScreen extends StatefulWidget {
   const QuizScreen({super.key});
 
@@ -40,7 +46,7 @@ class _QuizScreenState extends State<QuizScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.white,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -50,10 +56,7 @@ class _QuizScreenState extends State<QuizScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    'Quiz',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-                  ),
+                  const Text('Quiz', style: AppTextStyle.title),
                   const SizedBox(height: 36),
                   const _QuizGem(),
                   const SizedBox(height: 34),
@@ -111,19 +114,15 @@ class _QuizScreenState extends State<QuizScreen> {
                     child: FilledButton(
                       onPressed: _startQuiz,
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF6975FF),
-                        foregroundColor: Colors.white,
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: AppColors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(6),
                         ),
                       ),
                       child: const Text(
                         'START',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0,
-                        ),
+                        style: AppTextStyle.actionButton,
                       ),
                     ),
                   ),
@@ -153,6 +152,7 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 }
 
+@RoutePage()
 class QuizGameScreen extends StatelessWidget {
   const QuizGameScreen({required this.config, super.key});
 
@@ -163,13 +163,13 @@ class QuizGameScreen extends StatelessWidget {
     return BlocProvider(
       create: (_) => getIt<QuizCubit>()..loadQuiz(config: config),
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.white,
         body: SafeArea(
           child: BlocBuilder<QuizCubit, QuizState>(
             builder: (context, state) {
               if (state is QuizInitial || state is QuizLoading) {
                 return const Center(
-                  child: CircularProgressIndicator(color: Color(0xFFC04CFF)),
+                  child: CircularProgressIndicator(color: AppColors.purple),
                 );
               }
 
@@ -203,7 +203,6 @@ class _QuizQuestionView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final question = state.currentQuestion;
-    final progress = (state.currentIndex + 1) / state.questions.length;
 
     return Center(
       child: ConstrainedBox(
@@ -224,44 +223,22 @@ class _QuizQuestionView extends StatelessWidget {
                       question.category,
                       textAlign: TextAlign.center,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: AppTextStyle.categoryTitle,
                     ),
                   ),
                   const SizedBox(width: 48),
                 ],
               ),
               const SizedBox(height: 10),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(99),
-                child: LinearProgressIndicator(
-                  value: progress,
-                  minHeight: 5,
-                  backgroundColor: const Color(0xFFE6E6EA),
-                  color: const Color(0xFFC04CFF),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '${state.currentIndex + 1}/${state.questions.length}',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 10,
-                  color: Color(0xFF8D8D98),
-                  fontWeight: FontWeight.w600,
-                ),
+              _ProgressWidget(
+                currentQuestion: state.currentIndex + 1,
+                questionsCount: state.questions.length,
               ),
               const SizedBox(height: 34),
               Text(
                 question.question,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 18,
-                  height: 1.35,
-                  fontWeight: FontWeight.w500,
-                ),
+                style: AppTextStyle.question,
               ),
               const SizedBox(height: 30),
               ...question.answers.map(
@@ -271,27 +248,35 @@ class _QuizQuestionView extends StatelessWidget {
                     answer: answer,
                     selectedAnswer: state.selectedAnswer,
                     correctAnswer: question.correctAnswer,
+                    isAnswerRevealed: state.isAnswerRevealed,
                   ),
                 ),
               ),
               const Spacer(),
               Center(
                 child: SizedBox(
-                  width: 86,
+                  width: state.isAnswerRevealed ? 94 : 86,
                   height: 42,
                   child: FilledButton(
-                    onPressed: state.selectedAnswer == null
+                    onPressed: state.isAnswerRevealed
+                        ? context.read<QuizCubit>().nextQuestion
+                        : state.selectedAnswer == null
                         ? context.read<QuizCubit>().skipQuestion
                         : null,
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFFF5D86),
-                      disabledBackgroundColor: const Color(0xFFFFB8C8),
-                      foregroundColor: Colors.white,
+                      backgroundColor: state.isAnswerRevealed
+                          ? AppColors.green
+                          : AppColors.pink,
+                      disabledBackgroundColor: AppColors.lightPink,
+                      foregroundColor: AppColors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(99),
                       ),
                     ),
-                    child: const Text('Skip', style: TextStyle(fontSize: 12)),
+                    child: Text(
+                      state.isAnswerRevealed ? 'Next' : 'Skip',
+                      style: AppTextStyle.button,
+                    ),
                   ),
                 ),
               ),
@@ -308,20 +293,27 @@ class _AnswerButton extends StatelessWidget {
     required this.answer,
     required this.selectedAnswer,
     required this.correctAnswer,
+    required this.isAnswerRevealed,
   });
 
   final String answer;
   final String? selectedAnswer;
   final String correctAnswer;
+  final bool isAnswerRevealed;
 
   @override
   Widget build(BuildContext context) {
-    final isAnswered = selectedAnswer != null;
-    final isHighlighted = answer == correctAnswer || answer == selectedAnswer;
-    final backgroundColor = isHighlighted ? _highlightColor : Colors.white;
-    final textColor = isAnswered && isHighlighted
-        ? Colors.white
-        : const Color(0xFF6975FF);
+    final isSelected = answer == selectedAnswer;
+    final shouldShowResult =
+        isAnswerRevealed && (isSelected || answer == correctAnswer);
+    final backgroundColor = shouldShowResult
+        ? _resultColor
+        : isSelected
+        ? AppColors.purple
+        : AppColors.white;
+    final textColor = isSelected || shouldShowResult
+        ? AppColors.white
+        : AppColors.primary;
 
     return SizedBox(
       height: 43,
@@ -334,7 +326,9 @@ class _AnswerButton extends StatelessWidget {
           foregroundColor: textColor,
           disabledForegroundColor: textColor,
           side: BorderSide(
-            color: isHighlighted ? backgroundColor : const Color(0xFF6975FF),
+            color: isSelected || shouldShowResult
+                ? backgroundColor
+                : AppColors.primary,
             width: 1.3,
           ),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
@@ -344,31 +338,75 @@ class _AnswerButton extends StatelessWidget {
           textAlign: TextAlign.center,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          style: AppTextStyle.button,
         ),
       ),
     );
   }
 
-  Color get _highlightColor {
+  Color get _resultColor {
     if (answer == correctAnswer) {
-      return const Color(0xFF51D8A5);
+      return AppColors.green;
     }
 
-    return const Color(0xFFFF4E4E);
+    return AppColors.red;
   }
 }
 
-class _QuizResultView extends StatelessWidget {
+class _QuizResultView extends StatefulWidget {
   const _QuizResultView({required this.state});
 
   final QuizCompleted state;
 
   @override
+  State<_QuizResultView> createState() => _QuizResultViewState();
+}
+
+class _QuizResultViewState extends State<_QuizResultView> {
+  bool _isSaving = true;
+  Object? _saveError;
+
+  @override
+  void initState() {
+    super.initState();
+    _saveResult();
+  }
+
+  Future<void> _saveResult() async {
+    final state = widget.state;
+    final percent = _percent;
+
+    try {
+      await getIt<AppDatabase>().saveQuizResult(
+        category: state.config.categoryName,
+        difficulty: state.config.difficultyLabel,
+        type: state.config.typeLabel,
+        correctAnswers: state.score,
+        totalQuestions: state.questions.length,
+        percent: percent,
+      );
+    } catch (error) {
+      _saveError = error;
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    }
+  }
+
+  int get _percent {
+    final state = widget.state;
+    if (state.questions.isEmpty) {
+      return 0;
+    }
+
+    return ((state.score / state.questions.length) * 100).round();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final percent = state.questions.isEmpty
-        ? 0
-        : ((state.score / state.questions.length) * 100).round();
+    final state = widget.state;
+    final percent = _percent;
 
     return Center(
       child: ConstrainedBox(
@@ -381,14 +419,10 @@ class _QuizResultView extends StatelessWidget {
               const Text(
                 'Result',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                style: AppTextStyle.screenTitle,
               ),
               const SizedBox(height: 44),
-              const Icon(
-                Icons.check_rounded,
-                size: 96,
-                color: Color(0xFF51D8A5),
-              ),
+              const Icon(Icons.check_rounded, size: 96, color: AppColors.green),
               const SizedBox(height: 56),
               Container(
                 padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
@@ -397,7 +431,7 @@ class _QuizResultView extends StatelessWidget {
                   borderRadius: BorderRadius.circular(6),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x14000000),
+                      color: AppColors.shadow,
                       blurRadius: 24,
                       offset: Offset(0, 9),
                     ),
@@ -408,10 +442,7 @@ class _QuizResultView extends StatelessWidget {
                     Text(
                       'Category: ${state.config.categoryName}',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: AppTextStyle.categoryTitle,
                     ),
                     const SizedBox(height: 26),
                     Row(
@@ -436,6 +467,14 @@ class _QuizResultView extends StatelessWidget {
                         ),
                       ],
                     ),
+                    if (_isSaving || _saveError != null) ...[
+                      const SizedBox(height: 18),
+                      Text(
+                        _isSaving ? 'Saving result...' : 'Result was not saved',
+                        textAlign: TextAlign.center,
+                        style: AppTextStyle.metricLabel,
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -445,15 +484,23 @@ class _QuizResultView extends StatelessWidget {
                   width: 94,
                   height: 42,
                   child: FilledButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: _isSaving
+                        ? null
+                        : () {
+                            Navigator.of(context).pushReplacement(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const HistoryScreen(),
+                              ),
+                            );
+                          },
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF51D8A5),
-                      foregroundColor: Colors.white,
+                      backgroundColor: AppColors.green,
+                      foregroundColor: AppColors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(99),
                       ),
                     ),
-                    child: const Text('Finish', style: TextStyle(fontSize: 12)),
+                    child: const Text('Finish', style: AppTextStyle.button),
                   ),
                 ),
               ),
@@ -502,16 +549,12 @@ class _AmountSlider extends StatelessWidget {
         Text.rich(
           TextSpan(
             text: 'Questions amount: ',
-            style: const TextStyle(
-              color: Color(0xFFB2B2BC),
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-            ),
+            style: AppTextStyle.label,
             children: [
               TextSpan(
                 text: '$amount',
-                style: const TextStyle(
-                  color: Color(0xFF4D4D58),
+                style: AppTextStyle.label.copyWith(
+                  color: AppColors.text,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -521,9 +564,9 @@ class _AmountSlider extends StatelessWidget {
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
             trackHeight: 3,
-            activeTrackColor: const Color(0xFFC04CFF),
-            inactiveTrackColor: const Color(0xFFE7E7EC),
-            thumbColor: const Color(0xFFC04CFF),
+            activeTrackColor: AppColors.purple,
+            inactiveTrackColor: AppColors.border,
+            thumbColor: AppColors.purple,
             overlayShape: SliderComponentShape.noOverlay,
           ),
           child: Slider(
@@ -562,7 +605,7 @@ class _SelectField<T> extends StatelessWidget {
         Text(
           label,
           style: const TextStyle(
-            color: Color(0xFFB2B2BC),
+            color: AppColors.mutedText,
             fontSize: 10,
             fontWeight: FontWeight.w600,
           ),
@@ -591,7 +634,7 @@ class _SelectField<T> extends StatelessWidget {
                   child: Text(
                     getLabel(item),
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12),
+                    style: AppTextStyle.button,
                   ),
                 ),
               )
@@ -617,10 +660,10 @@ class _QuizGem extends StatelessWidget {
             height: 56,
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
-              color: Color(0xFFF3E7FF),
+              color: AppColors.palePurple,
             ),
           ),
-          const Icon(Icons.quiz_rounded, color: Color(0xFFC04CFF), size: 38),
+          const Icon(Icons.quiz_rounded, color: AppColors.purple, size: 38),
         ],
       ),
     );
@@ -635,9 +678,13 @@ class _BottomNavigation extends StatelessWidget {
     return const Row(
       mainAxisAlignment: MainAxisAlignment.spaceAround,
       children: [
-        Icon(Icons.explore_outlined, color: Color(0xFFC04CFF), size: 22),
-        Icon(Icons.history_rounded, color: Color(0xFFD4D4DC), size: 22),
-        Icon(Icons.person_outline_rounded, color: Color(0xFFD4D4DC), size: 22),
+        Icon(Icons.explore_outlined, color: AppColors.purple, size: 22),
+        Icon(Icons.history_rounded, color: AppColors.inactiveIcon, size: 22),
+        Icon(
+          Icons.person_outline_rounded,
+          color: AppColors.inactiveIcon,
+          size: 22,
+        ),
       ],
     );
   }
@@ -656,21 +703,48 @@ class _ResultMetric extends StatelessWidget {
         Text(
           label,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: Color(0xFFB2B2BC),
-            fontSize: 9,
-            fontWeight: FontWeight.w600,
-          ),
+          style: AppTextStyle.metricLabel,
         ),
         const SizedBox(height: 6),
         Text(
           value,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: Color(0xFF50505B),
-            fontSize: 11,
-            fontWeight: FontWeight.w800,
+          style: AppTextStyle.metricValue,
+        ),
+      ],
+    );
+  }
+}
+
+class _ProgressWidget extends StatelessWidget {
+  const _ProgressWidget({
+    required this.currentQuestion,
+    required this.questionsCount,
+  });
+
+  final int currentQuestion;
+  final int questionsCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = currentQuestion / questionsCount;
+
+    return Column(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: LinearProgressIndicator(
+            value: progress,
+            minHeight: 5,
+            backgroundColor: AppColors.border,
+            color: AppColors.purple,
           ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '$currentQuestion/$questionsCount',
+          textAlign: TextAlign.center,
+          style: AppTextStyle.progress,
         ),
       ],
     );

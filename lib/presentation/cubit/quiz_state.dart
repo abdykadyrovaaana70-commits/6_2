@@ -42,6 +42,7 @@ class QuizLoaded extends QuizState {
     required this.currentIndex,
     required this.score,
     required this.config,
+    this.isAnswerRevealed = false,
     this.selectedAnswer,
   });
 
@@ -49,6 +50,7 @@ class QuizLoaded extends QuizState {
   final int currentIndex;
   final int score;
   final QuizGameConfig config;
+  final bool isAnswerRevealed;
   final String? selectedAnswer;
 
   QuizQuestion get currentQuestion => questions[currentIndex];
@@ -58,6 +60,7 @@ class QuizLoaded extends QuizState {
     int? currentIndex,
     int? score,
     QuizGameConfig? config,
+    bool? isAnswerRevealed,
     String? selectedAnswer,
   }) {
     return QuizLoaded(
@@ -65,6 +68,7 @@ class QuizLoaded extends QuizState {
       currentIndex: currentIndex ?? this.currentIndex,
       score: score ?? this.score,
       config: config ?? this.config,
+      isAnswerRevealed: isAnswerRevealed ?? this.isAnswerRevealed,
       selectedAnswer: selectedAnswer ?? this.selectedAnswer,
     );
   }

@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auto CRM</title>
+  <style>
+    :root{--bg:#0b0f17;--card:#121826;--card2:#182033;--text:#f7f8fb;--muted:#9aa7bd;--line:#25314a;--accent:#21c7a8;--danger:#ff6b6b;--warn:#ffd166}
+    *{box-sizing:border-box} body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:radial-gradient(circle at 0 0,rgba(33,199,168,.18),transparent 30%),var(--bg);color:var(--text)}
+    header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;gap:14px;align-items:center;padding:16px clamp(14px,3vw,32px);background:rgba(11,15,23,.9);border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}
+    h1,h2,h3{margin:0} h1{font-size:22px}.sub,.muted{color:var(--muted);font-size:13px;line-height:1.45}
+    main{padding:18px clamp(14px,3vw,32px) 44px}.grid{display:grid;gap:14px}.stats{grid-template-columns:repeat(4,minmax(150px,1fr))}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015)),var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.22)}
+    .stat-title{color:var(--muted);font-size:13px}.stat-value{font-size:24px;font-weight:800;margin-top:8px}.ok{color:var(--accent)}.bad{color:var(--danger)}.warn{color:var(--warn)}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.tab{background:var(--card2);color:var(--text);border:1px solid var(--line)}.tab.active{background:var(--accent);color:#06110f;border-color:var(--accent)}
+    .section{display:none}.section.active{display:grid}.layout{grid-template-columns:390px 1fr;align-items:start}
+    form{display:grid;gap:10px} label{color:var(--muted);font-size:12px} input,select,textarea{width:100%;border:1px solid var(--line);background:#0e1421;color:var(--text);border-radius:8px;padding:11px 12px;outline:none} textarea{min-height:76px;resize:vertical} input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px} button{border:0;border-radius:8px;padding:11px 14px;color:#06110f;background:var(--accent);font-weight:800;cursor:pointer} button.secondary{background:var(--card2);color:var(--text);border:1px solid var(--line)} button.danger{background:rgba(255,107,107,.14);color:#ffb0b0;border:1px solid rgba(255,107,107,.35)}
+    .actions,.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.toolbar{justify-content:space-between;margin-bottom:12px}.toolbar input{max-width:330px}
+    table{width:100%;border-collapse:collapse;font-size:14px} th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top} th{color:var(--muted);font-weight:650}.pill{display:inline-flex;padding:5px 9px;border-radius:999px;background:var(--card2);color:var(--muted);font-size:12px}
+    .empty{padding:28px;text-align:center;color:var(--muted)}.mini-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}.mini{border:1px solid var(--line);background:#0e1421;border-radius:8px;padding:11px;color:var(--muted);font-size:13px}.mini b{display:block;color:var(--text);font-size:20px;margin-top:4px}
+    .package-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}.package{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:13px}
+    .login{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:18px;background:rgba(11,15,23,.92);backdrop-filter:blur(14px)}.login.active{display:grid}.login .card{width:min(380px,100%)}
+    @media(max-width:980px){header{align-items:flex-start;flex-direction:column}.stats,.layout,.row{grid-template-columns:1fr}.toolbar input{max-width:none}}
+  </style>
+</head>
+<body>
+<div id="loginScreen" class="login">
+  <div class="card">
+    <h2>Вход в Auto CRM</h2>
+    <p class="muted">Введите пароль, чтобы открыть общую CRM.</p>
+    <form id="loginForm">
+      <div><label>Пароль</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
+      <button>Войти</button>
+      <p id="loginError" class="bad"></p>
+    </form>
+  </div>
+</div>
+<header>
+  <div><h1>Auto CRM</h1><div class="sub">Заказы, расходы, марки, модели и пакеты услуг</div></div>
+  <div class="actions">
+    <button class="secondary" onclick="exportData()">Экспорт JSON</button>
+    <button class="secondary" onclick="importFile.click()">Импорт JSON</button>
+    <button class="secondary" onclick="exportCsv()">Excel/CSV</button>
+    <button class="secondary" onclick="logout()">Выйти</button>
+    <button class="danger" onclick="clearAll()">Очистить</button>
+    <input id="importFile" type="file" accept=".json,application/json" hidden onchange="importData(event)">
+  </div>
+</header>
+
+<main>
+  <section class="grid stats">
+    <div class="card"><div class="stat-title">Доход</div><div class="stat-value ok" id="income">0 сом</div></div>
+    <div class="card"><div class="stat-title">Расходы</div><div class="stat-value bad" id="expense">0 сом</div></div>
+    <div class="card"><div class="stat-title">Чистая прибыль</div><div class="stat-value" id="profit">0 сом</div></div>
+    <div class="card"><div class="stat-title">Заказов</div><div class="stat-value" id="count">0</div></div>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab active" onclick="showTab('ordersTab',this)">Заказы</button>
+    <button class="tab" onclick="showTab('expensesTab',this)">Расходы</button>
+    <button class="tab" onclick="showTab('catalogTab',this)">Марки и пакеты</button>
+    <button class="tab" onclick="showTab('moneyTab',this)">Деньги</button>
+  </nav>
+
+  <section id="ordersTab" class="grid layout section active">
+    <div class="card">
+      <h2>Новый заказ</h2>
+      <p class="muted">Выбирай марку, модель и пакет из справочника или пиши вручную.</p>
+      <form id="orderForm">
+        <div class="row"><div><label>Клиент</label><input name="client" required></div><div><label>Телефон</label><input name="phone" placeholder="+996..."></div></div>
+        <div class="row"><div><label>Марка</label><input name="brand" list="brandList" required oninput="fillModels(this.value)"></div><div><label>Модель</label><input name="model" list="modelList" required oninput="fillPackages()"></div></div>
+        <div class="row"><div><label>VIN</label><input name="vin"></div><div><label>Госномер</label><input name="plate"></div></div>
+        <div><label>Пакет / услуга</label><input name="service" list="packageList" required oninput="applyPackagePrice()"></div>
+        <div class="row"><div><label>Сумма, сом</label><input name="amount" type="number" min="0" value="25000"></div><div><label>Расход по заказу, сом</label><input name="expense" type="number" min="0" value="0"></div></div>
+        <div class="row"><div><label>Наша доля, %</label><input name="ourPercent" type="number" min="0" max="100" value="50"></div><div><label>Статус</label><select name="status"><option>Новый</option><option>В работе</option><option>Ожидание</option><option>Готово</option><option>Выдано</option><option>Отменено</option></select></div></div>
+        <div><label>Заметки</label><textarea name="notes"></textarea></div>
+        <button>Сохранить заказ</button>
+      </form>
+      <datalist id="brandList"></datalist><datalist id="modelList"></datalist><datalist id="packageList"></datalist>
+    </div>
+    <div class="card">
+      <div class="toolbar"><h2>Заказы</h2><input id="orderSearch" placeholder="Поиск..." oninput="render()"></div>
+      <div id="orders"></div>
+    </div>
+  </section>
+
+  <section id="expensesTab" class="grid layout section">
+    <div class="card">
+      <h2>Новый расход</h2>
+      <p class="muted">Для аренды, рекламы, зарплаты, налогов, расходников и любых других трат.</p>
+      <form id="expenseForm">
+        <div><label>Категория</label><select name="category"><option>Зарплата</option><option>Аренда</option><option>Реклама</option><option>Оборудование</option><option>Расходники</option><option>Налоги</option><option>Партнерская выплата</option><option>Другое</option></select></div>
+        <div class="row"><div><label>Сумма, сом</label><input name="amount" type="number" min="0" required></div><div><label>Дата</label><input name="date" type="date"></div></div>
+        <div><label>Комментарий</label><textarea name="comment"></textarea></div>
+        <button>Сохранить расход</button>
+      </form>
+    </div>
+    <div class="card">
+      <div class="toolbar"><h2>Расходы</h2><input id="expenseSearch" placeholder="Поиск..." oninput="render()"></div>
+      <div id="expenses"></div>
+    </div>
+  </section>
+
+  <section id="catalogTab" class="grid layout section">
+    <div class="card">
+      <h2>Добавить авто и пакет</h2>
+      <p class="muted">Например: BYD -> Leopard 8 -> Русификация Premium -> что входит и цена.</p>
+      <form id="catalogForm">
+        <div class="row"><div><label>Марка</label><input name="brand" required placeholder="BYD"></div><div><label>Модель</label><input name="model" required placeholder="Leopard 8"></div></div>
+        <div><label>Название пакета</label><input name="packageName" required placeholder="Русификация Premium"></div>
+        <div><label>Что входит</label><textarea name="included" placeholder="Русский язык, CarPlay, карты, активации"></textarea></div>
+        <div class="row"><div><label>Цена, сом</label><input name="price" type="number" min="0" value="25000"></div><div><label>Заметка</label><input name="note"></div></div>
+        <button>Добавить в справочник</button>
+      </form>
+    </div>
+    <div class="card">
+      <div class="toolbar"><h2>Что мы делаем</h2><input id="catalogSearch" placeholder="Поиск..." oninput="render()"></div>
+      <div class="mini-grid"><div class="mini">Марок<b id="brandCount">0</b></div><div class="mini">Моделей<b id="modelCount">0</b></div><div class="mini">Пакетов<b id="packageCount">0</b></div></div>
+      <div id="catalog"></div>
+    </div>
+  </section>
+
+  <section id="moneyTab" class="grid layout section">
+    <div class="card">
+      <h2>Запись за день</h2>
+      <p class="muted">Заполняй как в тетради: за одно число сразу все остатки по нам и по Улугбеку.</p>
+      <form id="moneyForm">
+        <div><label>Дата</label><input name="date" type="date" required></div>
+        <div class="row">
+          <div class="package">
+            <h3>Мы</h3>
+            <div class="row"><div><label>Наличные $</label><input name="ourCashUsd" type="number" step="0.01" value="0"></div><div><label>Наличные сом</label><input name="ourCashKgs" type="number" step="0.01" value="0"></div></div>
+            <div><label>МБанк, сом</label><input name="ourMbankKgs" type="number" step="0.01" value="0"></div>
+          </div>
+          <div class="package">
+            <h3>Улугбек</h3>
+            <div class="row"><div><label>Наличные $</label><input name="ulugbekCashUsd" type="number" step="0.01" value="0"></div><div><label>Наличные сом</label><input name="ulugbekCashKgs" type="number" step="0.01" value="0"></div></div>
+            <div><label>Бакай, сом</label><input name="ulugbekBakaiKgs" type="number" step="0.01" value="0"></div>
+          </div>
+        </div>
+        <div><label>Комментарий</label><textarea name="comment" placeholder="Например: пересчет, отдали, поступило, сверка"></textarea></div>
+        <button>Сохранить день</button>
+      </form>
+    </div>
+    <div class="card">
+      <div class="toolbar"><h2>Учет денег по дням</h2><input id="moneySearch" placeholder="Поиск по дате или комментарию..." oninput="render()"></div>
+      <div class="mini-grid">
+        <div class="mini">Мы сейчас<b id="ourNow">0 сом / $0</b></div>
+        <div class="mini">Улугбек сейчас<b id="ulugbekNow">0 сом / $0</b></div>
+        <div class="mini">МБанк<b id="mbankNow">0</b></div>
+        <div class="mini">Бакай<b id="bakaiNow">0</b></div>
+      </div>
+      <div id="money"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const serverMode = location.protocol.startsWith('http');
+  const keys={orders:'auto-crm-orders-v2',expenses:'auto-crm-expenses-v2',catalog:'auto-crm-catalog-v2',money:'auto-crm-money-v1'};
+  let orders=load(keys.orders), expenses=load(keys.expenses), catalog=load(keys.catalog), moneyRows=load(keys.money);
+  const money=n=>new Intl.NumberFormat('ru-KG').format(Math.round(Number(n)||0))+' сом';
+  function load(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch{return[]}}
+  function save(){localStorage.setItem(keys.orders,JSON.stringify(orders));localStorage.setItem(keys.expenses,JSON.stringify(expenses));localStorage.setItem(keys.catalog,JSON.stringify(catalog));localStorage.setItem(keys.money,JSON.stringify(moneyRows));saveServerData()}
+  async function loadServerData(){if(!serverMode)return;try{const r=await fetch('/api/data');if(r.status===401){showLogin();return}if(!r.ok)return;hideLogin();const d=await r.json();orders=d.orders||[];expenses=d.expenses||[];catalog=d.catalog||[];moneyRows=d.moneyRows||[];render()}catch(e){console.warn('server sync load failed',e)}}
+  async function saveServerData(){if(!serverMode)return;try{const r=await fetch('/api/data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orders,expenses,catalog,moneyRows})});if(r.status===401)showLogin()}catch(e){console.warn('server sync save failed',e)}}
+  function showLogin(){loginScreen.classList.add('active')}
+  function hideLogin(){loginScreen.classList.remove('active')}
+  loginForm.onsubmit=async e=>{e.preventDefault();loginError.textContent='';try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:loginPassword.value})});if(!r.ok){loginError.textContent='Неверный пароль';return}loginPassword.value='';hideLogin();await loadServerData()}catch{loginError.textContent='Не удалось войти'}};
+  async function logout(){if(serverMode){await fetch('/api/logout',{method:'POST'});showLogin()}else alert('В файловом режиме пароля нет. Запусти через start-simple-crm.bat.')}
+  function id(){return crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random())}
+  function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]))}
+
+  orderForm.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const amount=+d.amount||0, exp=+d.expense||0, pct=+d.ourPercent||50;orders.unshift({id:id(),date:new Date().toLocaleString('ru-RU'),...d,amount,expense:exp,ourPercent:pct,ourShare:amount*pct/100,partnerShare:amount*(100-pct)/100});save();e.target.reset();e.target.amount.value=25000;e.target.expense.value=0;e.target.ourPercent.value=50;render()};
+  expenseForm.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));expenses.unshift({id:id(),category:d.category,amount:+d.amount||0,date:d.date||new Date().toISOString().slice(0,10),comment:d.comment||'',createdAt:new Date().toLocaleString('ru-RU')});save();e.target.reset();render()};
+  catalogForm.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));catalog.unshift({id:id(),brand:d.brand.trim(),model:d.model.trim(),packageName:d.packageName.trim(),included:d.included||'',price:+d.price||0,note:d.note||'',createdAt:new Date().toLocaleString('ru-RU')});save();e.target.reset();e.target.price.value=25000;render()};
+  moneyForm.date.value=new Date().toISOString().slice(0,10);
+  moneyForm.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const editing=moneyForm.dataset.editing;const row={id:editing||id(),date:d.date,ourCashUsd:+d.ourCashUsd||0,ourCashKgs:+d.ourCashKgs||0,ourMbankKgs:+d.ourMbankKgs||0,ulugbekCashUsd:+d.ulugbekCashUsd||0,ulugbekCashKgs:+d.ulugbekCashKgs||0,ulugbekBakaiKgs:+d.ulugbekBakaiKgs||0,comment:d.comment||'',createdAt:editing?(moneyRows.find(r=>r.id===editing)?.createdAt||new Date().toLocaleString('ru-RU')):new Date().toLocaleString('ru-RU')};moneyRows=editing?moneyRows.map(r=>r.id===editing?row:r):[row,...moneyRows];delete moneyForm.dataset.editing;save();e.target.reset();moneyForm.date.value=new Date().toISOString().slice(0,10);render()};
+
+  function render(){
+    try {
+      const totalIncome=orders.reduce((s,o)=>s+(+o.amount||0),0), orderExp=orders.reduce((s,o)=>s+(+o.expense||0),0), manualExp=expenses.reduce((s,e)=>s+(+e.amount||0),0), our=orders.reduce((s,o)=>s+(+o.ourShare||0),0);
+      income.textContent=money(totalIncome); expense.textContent=money(orderExp+manualExp); profit.textContent=money(our-orderExp-manualExp); count.textContent=orders.length;
+      renderOrders(); renderExpenses(); renderCatalog(); renderMoney(); renderHints();
+    } catch (error) {
+      alert('CRM поймала ошибку в старых данных. Сделай экспорт JSON, если нужно сохранить, или нажми Очистить.');
+      console.error(error);
+    }
+  }
+  function renderOrders(){const q=orderSearch.value.toLowerCase();const list=orders.filter(o=>Object.values(o).join(' ').toLowerCase().includes(q));ordersEl(list)}
+  function ordersEl(list){document.getElementById('orders').innerHTML=!list.length?'<div class="empty">Пока заказов нет</div>':`<table><thead><tr><th>Клиент</th><th>Авто</th><th>Услуга</th><th>Финансы</th><th>Статус</th><th></th></tr></thead><tbody>${list.map(o=>`<tr><td><b>${esc(o.client)}</b><br><span class="muted">${esc(o.phone)}<br>${esc(o.date)}</span></td><td>${esc(o.brand)} ${esc(o.model)}<br><span class="muted">${esc(o.plate)} ${esc(o.vin)}</span></td><td>${esc(o.service)}<br><span class="muted">${esc(o.notes)}</span></td><td><b>${money(o.amount)}</b><br><span class="muted">Наша: ${money(o.ourShare)}<br>Партнер: ${money(o.partnerShare)}<br>Расход: ${money(o.expense)}</span></td><td><span class="pill">${esc(o.status)}</span></td><td><button class="danger" onclick="removeOrder('${o.id}')">Удалить</button></td></tr>`).join('')}</tbody></table>`}
+  function renderExpenses(){const q=expenseSearch.value.toLowerCase();const list=expenses.filter(e=>Object.values(e).join(' ').toLowerCase().includes(q));document.getElementById('expenses').innerHTML=!list.length?'<div class="empty">Пока расходов нет</div>':`<table><thead><tr><th>Дата</th><th>Категория</th><th>Сумма</th><th>Комментарий</th><th></th></tr></thead><tbody>${list.map(e=>`<tr><td>${esc(e.date)}<br><span class="muted">${esc(e.createdAt)}</span></td><td><span class="pill">${esc(e.category)}</span></td><td><b class="bad">${money(e.amount)}</b></td><td>${esc(e.comment)}</td><td><button class="danger" onclick="removeExpense('${e.id}')">Удалить</button></td></tr>`).join('')}</tbody></table>`}
+  function renderCatalog(){brandCount.textContent=new Set(catalog.map(c=>c.brand).filter(Boolean)).size;modelCount.textContent=new Set(catalog.map(c=>c.brand+' '+c.model).filter(Boolean)).size;packageCount.textContent=catalog.length;const q=catalogSearch.value.toLowerCase();const list=catalog.filter(c=>Object.values(c).join(' ').toLowerCase().includes(q));if(!list.length){catalogEl.innerHTML='<div class="empty">Добавь марки, модели и пакеты, которые вы делаете</div>';return}const groups={};list.forEach(c=>{const k=c.brand+' '+c.model;(groups[k]??=[]).push(c)});catalogEl.innerHTML=Object.entries(groups).map(([car,items])=>`<div style="border-bottom:1px solid var(--line);padding:14px 0"><h3>${esc(car)}</h3><div class="package-grid">${items.map(p=>`<div class="package"><b>${esc(p.packageName)}</b><p class="muted">${esc(p.included||'Состав пакета не указан')}</p><div class="ok"><b>${money(p.price)}</b></div><p class="muted">${esc(p.note)}</p><div class="actions"><button class="secondary" onclick="usePackage('${p.id}')">В заказ</button><button class="danger" onclick="removeCatalog('${p.id}')">Удалить</button></div></div>`).join('')}</div></div>`).join('')}
+  function renderMoney(){const moneyBox=document.getElementById('money');moneyRows=moneyRows.map(normalizeMoneyRow);const latest=moneyRows.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.createdAt).localeCompare(String(a.createdAt)))[0];if(latest){ourNow.textContent=`${money((+latest.ourCashKgs||0)+(+latest.ourMbankKgs||0))} / $${fmtUsd(latest.ourCashUsd)}`;ulugbekNow.textContent=`${money((+latest.ulugbekCashKgs||0)+(+latest.ulugbekBakaiKgs||0))} / $${fmtUsd(latest.ulugbekCashUsd)}`;mbankNow.textContent=money(latest.ourMbankKgs);bakaiNow.textContent=money(latest.ulugbekBakaiKgs)}else{ourNow.textContent='0 сом / $0';ulugbekNow.textContent='0 сом / $0';mbankNow.textContent='0';bakaiNow.textContent='0'}const q=moneySearch.value.toLowerCase();const list=moneyRows.filter(r=>Object.values(r).join(' ').toLowerCase().includes(q)).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.createdAt).localeCompare(String(a.createdAt)));if(!list.length){moneyBox.innerHTML='<div class="empty">Пока записей по деньгам нет</div>';return}const groups={};list.forEach(r=>{(groups[r.date]??=[]).push(r)});moneyBox.innerHTML=Object.entries(groups).map(([date,rows])=>`<div style="border-bottom:1px solid var(--line);padding:14px 0"><h3>${esc(date)}</h3><table><thead><tr><th>Мы</th><th>Улугбек</th><th>Комментарий</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td><span class="muted">Нал $:</span> <b>$${fmtUsd(r.ourCashUsd)}</b><br><span class="muted">Нал сом:</span> <b>${money(r.ourCashKgs)}</b><br><span class="muted">МБанк:</span> <b>${money(r.ourMbankKgs)}</b><br><span class="ok">Итого: ${money((+r.ourCashKgs||0)+(+r.ourMbankKgs||0))} / $${fmtUsd(r.ourCashUsd)}</span></td><td><span class="muted">Нал $:</span> <b>$${fmtUsd(r.ulugbekCashUsd)}</b><br><span class="muted">Нал сом:</span> <b>${money(r.ulugbekCashKgs)}</b><br><span class="muted">Бакай:</span> <b>${money(r.ulugbekBakaiKgs)}</b><br><span class="ok">Итого: ${money((+r.ulugbekCashKgs||0)+(+r.ulugbekBakaiKgs||0))} / $${fmtUsd(r.ulugbekCashUsd)}</span></td><td>${esc(r.comment)}<br><span class="muted">${esc(r.createdAt||'')}</span></td><td><div class="actions"><button class="secondary" onclick="editMoney('${r.id}')">Изменить</button><button class="danger" onclick="removeMoney('${r.id}')">Удалить</button></div></td></tr>`).join('')}</tbody></table></div>`).join('')}
+  function fmtUsd(v){return new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(Number(v)||0)}
+  function normalizeMoneyRow(r){if('owner'in r){return{id:r.id||id(),date:(r.date||'').slice(0,10)||new Date().toISOString().slice(0,10),ourCashUsd:r.owner==='Мы'&&r.currency==='Доллар'?+r.amount||0:0,ourCashKgs:r.owner==='Мы'&&r.place==='Наличные'&&r.currency==='Сом'?+r.amount||0:0,ourMbankKgs:r.owner==='Мы'&&r.place==='МБанк'?+r.amount||0:0,ulugbekCashUsd:r.owner==='Улугбек'&&r.currency==='Доллар'?+r.amount||0:0,ulugbekCashKgs:r.owner==='Улугбек'&&r.place==='Наличные'&&r.currency==='Сом'?+r.amount||0:0,ulugbekBakaiKgs:r.owner==='Улугбек'&&r.place==='Бакай'?+r.amount||0:0,comment:r.comment||'',createdAt:r.date||''}}return{id:r.id||id(),date:r.date||new Date().toISOString().slice(0,10),ourCashUsd:+r.ourCashUsd||0,ourCashKgs:+r.ourCashKgs||0,ourMbankKgs:+r.ourMbankKgs||0,ulugbekCashUsd:+r.ulugbekCashUsd||0,ulugbekCashKgs:+r.ulugbekCashKgs||0,ulugbekBakaiKgs:+r.ulugbekBakaiKgs||0,comment:r.comment||'',createdAt:r.createdAt||''}}
+  function renderHints(){brandList.innerHTML=[...new Set(catalog.map(c=>c.brand).filter(Boolean))].map(v=>`<option value="${esc(v)}"></option>`).join('');fillModels(orderForm.brand.value);fillPackages()}
+  function fillModels(brand){const b=brand.toLowerCase();modelList.innerHTML=[...new Set(catalog.filter(c=>!b||c.brand.toLowerCase()===b).map(c=>c.model).filter(Boolean))].map(v=>`<option value="${esc(v)}"></option>`).join('');fillPackages()}
+  function fillPackages(){const b=orderForm.brand.value.toLowerCase(),m=orderForm.model.value.toLowerCase();packageList.innerHTML=catalog.filter(c=>(!b||c.brand.toLowerCase()===b)&&(!m||c.model.toLowerCase()===m)).map(p=>`<option value="${esc(p.packageName)}">${esc(p.included)} - ${money(p.price)}</option>`).join('')}
+  function applyPackagePrice(){const b=orderForm.brand.value.toLowerCase(),m=orderForm.model.value.toLowerCase(),s=orderForm.service.value.toLowerCase();const p=catalog.find(c=>c.brand.toLowerCase()===b&&c.model.toLowerCase()===m&&c.packageName.toLowerCase()===s);if(p){orderForm.amount.value=p.price;orderForm.notes.value=p.included}}
+  function usePackage(pid){const p=catalog.find(c=>c.id===pid);if(!p)return;showTab('ordersTab',document.querySelector('.tab'));orderForm.brand.value=p.brand;orderForm.model.value=p.model;orderForm.service.value=p.packageName;orderForm.amount.value=p.price;orderForm.notes.value=p.included;fillModels(p.brand);fillPackages()}
+  function removeOrder(x){if(confirm('Удалить заказ?')){orders=orders.filter(o=>o.id!==x);save();render()}}
+  function removeExpense(x){if(confirm('Удалить расход?')){expenses=expenses.filter(e=>e.id!==x);save();render()}}
+  function removeCatalog(x){if(confirm('Удалить пакет?')){catalog=catalog.filter(c=>c.id!==x);save();render()}}
+  function editMoney(x){const r=moneyRows.find(row=>row.id===x);if(!r)return;showTab('moneyTab',document.querySelectorAll('.tab')[3]);moneyForm.dataset.editing=x;moneyForm.date.value=r.date;moneyForm.ourCashUsd.value=r.ourCashUsd;moneyForm.ourCashKgs.value=r.ourCashKgs;moneyForm.ourMbankKgs.value=r.ourMbankKgs;moneyForm.ulugbekCashUsd.value=r.ulugbekCashUsd;moneyForm.ulugbekCashKgs.value=r.ulugbekCashKgs;moneyForm.ulugbekBakaiKgs.value=r.ulugbekBakaiKgs;moneyForm.comment.value=r.comment||''}
+  function removeMoney(x){if(confirm('Удалить запись?')){moneyRows=moneyRows.filter(r=>r.id!==x);save();render()}}
+  function clearAll(){if(confirm('Удалить все данные?')){orders=[];expenses=[];catalog=[];moneyRows=[];save();render()}}
+  function exportData(){download('auto-crm-backup.json',JSON.stringify({orders,expenses,catalog,moneyRows},null,2),'application/json')}
+  function importData(e){const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!confirm('Заменить текущие данные backup-файлом?'))return;orders=Array.isArray(d)?d:(d.orders||[]);expenses=d.expenses||[];catalog=d.catalog||[];moneyRows=d.moneyRows||[];save();render();alert('Backup загружен')}catch{alert('Не получилось импортировать JSON')}};r.readAsText(f)}
+  function exportCsv(){const lines=['ЗАКАЗЫ','date;client;phone;brand;model;service;amount;expense;ourShare;partnerShare;status;notes',...orders.map(o=>[o.date,o.client,o.phone,o.brand,o.model,o.service,o.amount,o.expense,o.ourShare,o.partnerShare,o.status,o.notes].map(csv).join(';')),'','РАСХОДЫ','date;category;amount;comment',...expenses.map(e=>[e.date,e.category,e.amount,e.comment].map(csv).join(';')),'','СПРАВОЧНИК','brand;model;package;included;price;note',...catalog.map(c=>[c.brand,c.model,c.packageName,c.included,c.price,c.note].map(csv).join(';')),'','ДЕНЬГИ','date;ourCashUsd;ourCashKgs;ourMbankKgs;ulugbekCashUsd;ulugbekCashKgs;ulugbekBakaiKgs;comment',...moneyRows.map(r=>[r.date,r.ourCashUsd,r.ourCashKgs,r.ourMbankKgs,r.ulugbekCashUsd,r.ulugbekCashKgs,r.ulugbekBakaiKgs,r.comment].map(csv).join(';'))];download('auto-crm-full.csv',lines.join('\n'),'text/csv;charset=utf-8')}
+  function csv(v){return `"${String(v??'').replaceAll('"','""')}"`}
+  function download(name,content,type){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
+  function showTab(id,btn){document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));btn.classList.add('active');scrollTo({top:0,behavior:'smooth'})}
+  const catalogEl=document.getElementById('catalog');
+  render();
+  loadServerData();
+</script>
+</body>
+</html>
