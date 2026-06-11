@@ -33,6 +33,14 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Local unrelated projects/files
+crm-redteam/
+simple-auto-crm.html
+simple-crm-server.js
+start-simple-crm.bat
+_wrong_flutter_create_backup/
+marketing_bot/
+
 # Symbolication related
 app.*.symbols
 
